@@ -7131,7 +7131,11 @@ void ms_test(const std::vector<std::string>& files, int steps) {
     // 2. each sequence alone through the same path
     std::vector<std::vector<int>> out_a(B);
     double t_alone = 0.0;
-    for (int sq = 0; sq < B; ++sq) {
+    // INK2_MS_ALONE=N: re-run only the first N sequences alone (default all).  With 16 or 32 sequences the alone runs double the time the card is
+    // under load, which a passive V100 cannot take; the batched step itself is unchanged.
+    const char* alone_env = std::getenv("INK2_MS_ALONE");
+    const int nalone = alone_env ? std::max(1, std::min(B, std::atoi(alone_env))) : B;
+    for (int sq = 0; sq < nalone; ++sq) {
         int c = prefill(sq);
         out_a[sq].push_back(c);
         const double a0 = now_ms();
@@ -7145,8 +7149,8 @@ void ms_test(const std::vector<std::string>& files, int steps) {
     int bad = 0;
     for (int sq = 0; sq < B; ++sq) {
         int first = -1;
-        for (int k = 0; k < steps; ++k) if (out_a[sq][k] != out_b[sq][k]) { first = k; break; }
-        std::printf("seq %d (%zu prompt tokens): %s", sq, prompts[sq].size(), first < 0 ? "batched == alone for all steps" : "MISMATCH");
+        if (sq < nalone) for (int k = 0; k < steps; ++k) if (out_a[sq][k] != out_b[sq][k]) { first = k; break; }
+        std::printf("seq %d (%zu prompt tokens): %s", sq, prompts[sq].size(), sq >= nalone ? "not re-run alone (INK2_MS_ALONE)" : first < 0 ? "batched == alone for all steps" : "MISMATCH");
         if (first >= 0) { ++bad; std::printf(" at step %d (batched %d, alone %d)", first, out_b[sq][first], out_a[sq][first]); }
         std::printf(" | first tokens:");
         for (int k = 0; k < std::min(steps, 8); ++k) std::printf(" %d", out_b[sq][k]);
@@ -7158,11 +7162,12 @@ void ms_test(const std::vector<std::string>& files, int steps) {
 #if !defined(STRATA_USE_HIP)
     if (E.kvpool > 0) kvp_report("after ms-test");
 #endif
-    const double toks = (double) B * (steps - 1);
+    const double toks = (double) B * (steps - 1), toks_alone = (double) nalone * (steps - 1);
     std::printf("ms-test: %d sequences x %d steps: batched %.1f ms (%.1f tok/s aggregate, %.1f tok/s each, %.2f ms/step), "
                 "alone one after another %.1f ms (%.1f tok/s aggregate) -> %.2fx; %s\n",
                 B, steps - 1, t_batch, toks * 1000.0 / t_batch, (steps - 1) * 1000.0 / t_batch, t_batch / (steps - 1), t_alone,
-                toks * 1000.0 / t_alone, t_alone / t_batch, bad ? "EQUIVALENCE FAILED" : "EQUIVALENT");
+                toks_alone * 1000.0 / t_alone, toks_alone / t_alone * t_batch / toks * 0 + (t_alone / toks_alone) / (t_batch / toks),
+                bad ? "EQUIVALENCE FAILED" : nalone < B ? "EQUIVALENT (checked alone: first N sequences)" : "EQUIVALENT");
 }
 
 std::vector<int> parse_ids(const char* s) {
