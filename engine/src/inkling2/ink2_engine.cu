@@ -3516,7 +3516,7 @@ int g_slot = 0;   // the layer application being built (host side, baked into th
 bool g_verify_tc = false;   // --verify-tc 1: small-T dense products on tensor cores (k_gemv_bf16_tc)
 int g_seq = 0;    // the sequence the one-sequence paths (prompt chunks) work on (--slots N)
 int g_ms = 0;     // > 0: a multi-sequence decode step of that many tokens is being built (token t = one token of sequence ms_seq[t])
-constexpr int MS_MAX = 8;
+constexpr int MS_MAX = 32;
 int g_rpw = 4;    // decode GEMV rows per warp, upper bound (INK2_RPW: 1, 2, 4, 8)
 int g_sel_rpw = 2;   // expert (selected) GEMV rows per warp (INK2_SEL_RPW: 1, 2, 4, 8)
 int g_grp_r = 4;   // small-T grouped expert GEMV rows per warp (INK2_GRP_R: 1, 2, 4)
