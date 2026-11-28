@@ -7166,8 +7166,8 @@ void ms_test(const std::vector<std::string>& files, int steps) {
     std::printf("ms-test: %d sequences x %d steps: batched %.1f ms (%.1f tok/s aggregate, %.1f tok/s each, %.2f ms/step), "
                 "alone one after another %.1f ms (%.1f tok/s aggregate) -> %.2fx; %s\n",
                 B, steps - 1, t_batch, toks * 1000.0 / t_batch, (steps - 1) * 1000.0 / t_batch, t_batch / (steps - 1), t_alone,
-                toks_alone * 1000.0 / t_alone, toks_alone / t_alone * t_batch / toks * 0 + (t_alone / toks_alone) / (t_batch / toks),
-                bad ? "EQUIVALENCE FAILED" : nalone < B ? "EQUIVALENT (checked alone: first N sequences)" : "EQUIVALENT");
+                toks_alone * 1000.0 / t_alone, (t_alone / toks_alone) / (t_batch / toks), bad ? "EQUIVALENCE FAILED" : "EQUIVALENT");
+    if (nalone < B) std::printf("ms-test: only the first %d of %d sequences were re-run alone (INK2_MS_ALONE); the alone figures are for those\n", nalone, B);
 }
 
 std::vector<int> parse_ids(const char* s) {
